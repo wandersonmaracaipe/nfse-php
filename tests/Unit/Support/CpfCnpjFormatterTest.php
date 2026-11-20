@@ -43,3 +43,8 @@ test('it can format CEP with extra characters', function () {
     $formatted = CpfCnpjFormatter::formatCep($cep);
     expect($formatted)->toBe('12345-678');
 });
+
+test('it can format and unformat an alphanumeric CNPJ', function () {
+    expect(CpfCnpjFormatter::formatCnpj('12abc34501de35'))->toBe('12.ABC.345/01DE-35');
+    expect(CpfCnpjFormatter::unformat('12.ABC.345/01DE-35'))->toBe('12ABC34501DE35');
+});

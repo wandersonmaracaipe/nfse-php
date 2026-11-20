@@ -35,3 +35,10 @@ it('can generate a valid DPS ID for CNPJ', function () {
     expect($id)->toBe($expected);
     expect(strlen($id))->toBe(45);
 });
+
+it('preserva as letras do CNPJ alfanumérico no ID da DPS', function () {
+    $id = IdGenerator::generateDpsId('12.abc.345/01de-35', '3550308', '1', 7);
+
+    expect($id)->toBe('DPS3550308212ABC34501DE3500001000000000000007');
+    expect(strlen($id))->toBe(45);
+});

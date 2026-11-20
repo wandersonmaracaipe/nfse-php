@@ -11,16 +11,18 @@ class CpfCnpjFormatter
         return preg_replace('/(\d{3})(\d{3})(\d{3})(\d{2})/', '$1.$2.$3-$4', $cpf);
     }
 
+    /** Aceita CNPJ alfanumérico: letras só nas 12 primeiras posições, dígitos verificadores numéricos. */
     public static function formatCnpj(string $cnpj): string
     {
-        $cnpj = preg_replace('/\D/', '', $cnpj);
+        $cnpj = self::unformat($cnpj);
 
-        return preg_replace('/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/', '$1.$2.$3/$4-$5', $cnpj);
+        return preg_replace('/([0-9A-Z]{2})([0-9A-Z]{3})([0-9A-Z]{3})([0-9A-Z]{4})(\d{2})/', '$1.$2.$3/$4-$5', $cnpj);
     }
 
+    /** Remove a máscara preservando as letras do CNPJ alfanumérico (normalizadas em maiúsculas). */
     public static function unformat(string $value): string
     {
-        return preg_replace('/\D/', '', $value);
+        return preg_replace('/[^0-9A-Z]/', '', strtoupper($value));
     }
 
     public static function formatCep(string $cep): string
