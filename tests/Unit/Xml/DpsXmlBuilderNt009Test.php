@@ -65,6 +65,43 @@ it('writes the NT 009 layout when finNFSe is informed', function () {
         ->and($xml)->toContain('<cNBS>115031000</cNBS><xDescServ>Hospedagem de sites</xDescServ></cServ>');
 });
 
+it('writes indDest in infDPS after the tomador and passes the produção restrita schema', function () {
+    $xml = (new DpsXmlBuilder)->build(dpsLeiauteNt009('0'));
+
+    // Produção restrita 24/11/2026: "invalid child element 'serv'... expected 'toma, indDest'".
+    expect($xml)->toContain('</toma><indDest>0</indDest><serv>')
+        ->and(validarContraSchema($xml, 'DPS_v1.01.xsd', 'schemas-prodrest-20261124'))->toBeTrue();
+});
+
+it('writes a valid NT 009 DPS for a MEI without tomador', function () {
+    $dps = new DpsData([
+        '@attributes' => ['versao' => '1.01'],
+        'infDPS' => [
+            '@attributes' => ['Id' => IdGenerator::generateDpsId('12345678000199', '1721000', '1', '1')],
+            'tpAmb' => 2, 'dhEmi' => '2026-11-26T10:00:00-03:00', 'verAplic' => '1.0', 'serie' => '1', 'nDPS' => '1',
+            'dCompet' => '2026-11-26', 'tpEmit' => 1, 'finNFSe' => '0', 'cLocEmi' => '1721000',
+            'prest' => ['CNPJ' => '12345678000199', 'IM' => '2496370', 'regTrib' => ['opSimpNac' => 2, 'regEspTrib' => 0]],
+            'serv' => ['locPrest' => ['cLocPrestacao' => '1721000'], 'cServ' => ['cTribNac' => '010701', 'xDescServ' => 'Suporte técnico']],
+            'valores' => ['vServPrest' => ['vServ' => 100.00], 'trib' => ['tribMun' => ['tribISSQN' => 1, 'tpRetISSQN' => 1], 'totTrib' => ['indTotTrib' => 0]]],
+        ],
+    ]);
+    $xml = (new DpsXmlBuilder)->build($dps);
+
+    expect($xml)->toContain('</prest><indDest>0</indDest><serv>')
+        ->and(validarContraSchema($xml, 'DPS_v1.01.xsd', 'schemas-prodrest-20261124'))->toBeTrue();
+});
+
+it('moves indDest and dest out of IBSCBS in the NT 009 layout', function () {
+    $ibscbs = ['indDest' => 1, 'dest' => ['CPF' => '52998224725', 'xNome' => 'Destinatario']] + ibscbsBasico();
+    unset($ibscbs['indDest']);
+    $ibscbs = ['indDest' => 1] + $ibscbs;
+    $xml = (new DpsXmlBuilder)->build(dpsLeiauteNt009('0', null, $ibscbs));
+
+    expect($xml)->toContain('</toma><indDest>1</indDest><dest><CPF>52998224725</CPF><xNome>Destinatario</xNome></dest><serv>')
+        ->and(substr_count($xml, '<indDest>'))->toBe(1)
+        ->and(validarContraSchema($xml, 'DPS_v1.01.xsd', 'schemas-prodrest-20261124'))->toBeTrue();
+});
+
 it('writes finNFSe after cMotivoEmisTI', function () {
     $xml = (new DpsXmlBuilder)->build(dpsLeiauteNt009('0', '4'));
 

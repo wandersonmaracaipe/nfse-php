@@ -4,6 +4,7 @@ namespace Nfse\Dto\Nfse;
 
 use Nfse\Dto\Dto;
 use Nfse\Enums\EmitenteDPS;
+use Nfse\Enums\IndicadorDestinatario;
 use Nfse\Enums\MotivoEmissaoTomadorIntermediario;
 use Nfse\Enums\TipoAmbiente;
 use Nfse\Support\DTO\EnumCaster;
@@ -112,6 +113,20 @@ class InfDpsData extends Dto
      */
     #[MapFrom('toma')]
     public ?TomadorData $tomador = null;
+
+    /**
+     * A respeito do destinatário dos serviços (leiaute da NT 009: fica no infDPS, logo após o
+     * tomador, e é obrigatório). 0 = o destinatário é o próprio tomador; 1 = destinatário diverso.
+     * Sem ele no leiaute da NT 009, o gerador usa o do grupo IBSCBS ou, na falta, 0.
+     */
+    #[MapFrom('indDest'), CastWith(EnumCaster::class, enumType: IndicadorDestinatario::class)]
+    public ?IndicadorDestinatario $indicadorDestinatario = null;
+
+    /**
+     * Destinatário do serviço (leiaute da NT 009). Só é identificado quando indDest = 1.
+     */
+    #[MapFrom('dest')]
+    public ?TomadorData $destinatario = null;
 
     /**
      * Dados do intermediário do serviço.

@@ -13,6 +13,7 @@ use Nfse\Dto\Nfse\ReembolsoDocumentoData;
 use Nfse\Dto\Nfse\ServicoData;
 use Nfse\Dto\Nfse\TomadorData;
 use Nfse\Dto\Nfse\ValoresData;
+use Nfse\Enums\IndicadorDestinatario;
 use Nfse\Enums\OpcaoSimplesNacional;
 use Nfse\Support\SchemaText;
 
@@ -69,6 +70,16 @@ class DpsXmlBuilder
 
         if ($data->tomador) {
             $this->buildTomador($parent, $data->tomador);
+        }
+
+        // NT 009: indDest (obrigatório) e dest saíram do grupo IBSCBS e vêm logo após o tomador.
+        if ($data->finalidadeNfse !== null) {
+            $indDest = $data->indicadorDestinatario ?? $data->ibscbs?->indicadorDestinatario ?? IndicadorDestinatario::DestinatarioTomador;
+            $this->appendElement($parent, 'indDest', $indDest);
+            $destinatario = $data->destinatario ?? $data->ibscbs?->destinatario;
+            if ($destinatario) {
+                $this->buildDestinatario($parent, $destinatario);
+            }
         }
 
         if ($data->intermediario) {
@@ -426,6 +437,24 @@ class DpsXmlBuilder
         $parent->appendChild($valores);
     }
 
+    private function buildDestinatario(DOMElement $parent, TomadorData $d): void
+    {
+        $dest = $this->dom->createElement('dest');
+        $this->appendElement($dest, 'CNPJ', $d->cnpj);
+        $this->appendElement($dest, 'CPF', $d->cpf);
+        $this->appendElement($dest, 'NIF', $d->nif);
+        $this->appendElement($dest, 'cNaoNIF', $d->codigoNaoNif);
+        $this->appendElement($dest, 'xNome', $d->nome);
+
+        if ($d->endereco) {
+            $this->buildEndereco($dest, $d->endereco);
+        }
+
+        $this->appendElement($dest, 'fone', $d->telefone);
+        $this->appendElement($dest, 'email', $d->email);
+        $parent->appendChild($dest);
+    }
+
     private function buildIbscbs(DOMElement $parent, IbscbsData $data, bool $leiauteNt009 = false): void
     {
         $ibscbs = $this->dom->createElement('IBSCBS');
@@ -448,23 +477,13 @@ class DpsXmlBuilder
         }
 
         $this->appendElement($ibscbs, 'tpEnteGov', $data->tipoEnteGovernamental);
-        $this->appendElement($ibscbs, 'indDest', $data->indicadorDestinatario);
 
-        if ($data->destinatario) {
-            $dest = $this->dom->createElement('dest');
-            $this->appendElement($dest, 'CNPJ', $data->destinatario->cnpj);
-            $this->appendElement($dest, 'CPF', $data->destinatario->cpf);
-            $this->appendElement($dest, 'NIF', $data->destinatario->nif);
-            $this->appendElement($dest, 'cNaoNIF', $data->destinatario->codigoNaoNif);
-            $this->appendElement($dest, 'xNome', $data->destinatario->nome);
-
-            if ($data->destinatario->endereco) {
-                $this->buildEndereco($dest, $data->destinatario->endereco);
+        // No leiaute da NT 009, indDest e dest ficam no infDPS (ver build()).
+        if (! $leiauteNt009) {
+            $this->appendElement($ibscbs, 'indDest', $data->indicadorDestinatario);
+            if ($data->destinatario) {
+                $this->buildDestinatario($ibscbs, $data->destinatario);
             }
-
-            $this->appendElement($dest, 'fone', $data->destinatario->telefone);
-            $this->appendElement($dest, 'email', $data->destinatario->email);
-            $ibscbs->appendChild($dest);
         }
 
         if ($data->imovel) {
